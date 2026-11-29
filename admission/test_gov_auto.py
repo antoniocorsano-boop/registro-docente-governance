@@ -328,6 +328,9 @@ class R1Build01aTests(unittest.TestCase):
         if m['policy'] == a.V2_POLICY:
             self.assertEqual(m, V2_EXPECTED)
             _, data = v2_fixture()
+        elif m['policy'] == a.V3_POLICY:
+            self.assertEqual(m, V3_EXPECTED)
+            _, data = v3_fixture()
         else:
             self.assertEqual(m['policy'], a.POLICY)
             data = fixture(m)
@@ -341,7 +344,7 @@ class R1Build01aTests(unittest.TestCase):
             root = Path(directory)
             candidate = root/'candidate.json'
             with patch.object(a,'ROOT',root):
-                for expected in (V2_EXPECTED, historical_manifest(), future_manifest()):
+                for expected in (V3_EXPECTED, V2_EXPECTED, historical_manifest(), future_manifest()):
                     with self.subTest(policy=expected['policy'], pr=expected['pr']):
                         candidate.write_text(json.dumps(expected), encoding='utf-8')
                         self.test_shipped_manifest_selected_policy()
@@ -359,5 +362,36 @@ class R1Build01aTests(unittest.TestCase):
             with patch.object(a,'ROOT',root):
                 self.assertEqual(a.load_manifest(),self.m)
                 m=historical_manifest();self.assertEqual(a.plan(m,fixture(m).__getitem__)['decision'],'ready')
+
+V3_EXPECTED = {'schema': 1, 'policy': 'RD-12-23-V3-BETA-CLOSE', 'pr': 416, 'head': '4b5215b488d5d9eaff4e8948cb550bc65718bd6c', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '5aea3c6e9deeb9b32fd8d3cff05ea613658af052', 'tree': '7426d9751454944dbb738cb8f7ae0ed1dcaaa640', 'branch': 'candidate/cand-prod-01'}
+V3_EXPECTED_DELTA = {'scripts/diagnostics/android-r3-admission.sh': 'e0ca8bae2c34eabccd785059b811674b4430fe60', '.github/workflows/browser-qualification.yml': 'ad3d06e7bb3527ea79b4bea90fd0f5cf6579cb84', '.github/workflows/ap02-f2-native-device.yml': '7f2943ed316c334bcfa2ed4dc0ddcb45ef1404bd', '.github/workflows/qa-appium-replacement-pilot.yml': '8aee8c56e37927e1340bbc3e6ee7ddbdd92b51f6', 'mobile/android-probe/probe-npm.sh': '4942ec167e5e0af1cb57509049d846bdddb563e1', 'mobile/android-probe/test_native_inventory.py': '0d6dbe98fa5d2801117972b58c923f2153ec3bc4', 'mobile/android-probe/verify-build-inventory.py': '198b3137099c0bd67238678ab3b8e004d32b6285', 'scripts/diagnostics/appium-pilot/contract.test.mjs': '4cad00641f18798f2e6ac5490c1456912e721fdf'}
+
+def v3_fixture():
+    m=V3_EXPECTED.copy(); data=fixture(m)
+    pins=dict(a.ENTRIES); pins.update(V2_EXPECTED_DELTA); pins.update(V3_EXPECTED_DELTA)
+    data['git/trees/'+m['tree']+'?recursive=1']['tree']=[dict(path=k,sha=v,mode='100755' if k==V2_EXECUTABLE else '100644',type='blob') for k,v in pins.items()]
+    return m,data
+
+class V3Tests(unittest.TestCase):
+    def test_exact(self):
+        m,data=v3_fixture(); self.assertEqual(len(a.policy_entries(m)),28); self.assertEqual(a.plan(m,data.__getitem__)['decision'],'ready')
+    def test_downgrade(self):
+        for policy in (a.POLICY,a.V2_POLICY):
+            with self.assertRaises(a.Hold): a.manifest(dict(V3_EXPECTED,policy=policy))
+    def test_all_pins(self):
+        for path in a.policy_entries(V3_EXPECTED):
+            for kind in ('digest','mode','type','missing','duplicate'):
+                m,data=v3_fixture(); rows=data['git/trees/'+m['tree']+'?recursive=1']['tree']; row=next(r for r in rows if r['path']==path)
+                if kind=='digest': row['sha']='0'*40
+                elif kind=='mode': row['mode']='120000'
+                elif kind=='type': row['type']='tree'
+                elif kind=='missing': rows.remove(row)
+                else: rows.append(copy.deepcopy(row))
+                with self.subTest(path=path,kind=kind), self.assertRaisesRegex(a.Hold,'policy blob drift'): a.plan(m,data.__getitem__)
+    def test_incomplete(self):
+        m,data=v3_fixture(); data['actions/runs?head_sha='+m['head']+'&event=pull_request&per_page=100']['workflow_runs'].pop()
+        with self.assertRaises(a.Hold): a.plan(m,data.__getitem__)
+    def test_live(self):
+        probe=Tests(); probe.setUp(); probe.m,probe.data=v3_fixture(); out=probe.live(); self.assertFalse(out['release_authorized']); self.assertTrue(out['token_revoked']); self.assertEqual(probe.live()['state'],'ALREADY_ATTESTED'); self.assertEqual(len(probe.posts),1)
 
 if __name__=='__main__':unittest.main(verbosity=2)

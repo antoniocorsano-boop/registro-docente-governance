@@ -69,6 +69,10 @@ V2_DELTA = {'.github/workflows/ap02-f2-native-device.yml': '5378b84cf48d537dff10
  'scripts/diagnostics/appium-pilot/contract.test.mjs': 'bf198e13fe028a689769dbfe3ba0cf6dadf12ac5'}
 V2_EXECUTABLE = 'mobile/android-probe/gradle-8.14.8/gradlew'
 
+V3_POLICY = 'RD-12-23-V3-BETA-CLOSE'
+V3_MANIFEST = {'schema': 1, 'policy': 'RD-12-23-V3-BETA-CLOSE', 'pr': 416, 'head': '4b5215b488d5d9eaff4e8948cb550bc65718bd6c', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '5aea3c6e9deeb9b32fd8d3cff05ea613658af052', 'tree': '7426d9751454944dbb738cb8f7ae0ed1dcaaa640', 'branch': 'candidate/cand-prod-01'}
+V3_DELTA = {'scripts/diagnostics/android-r3-admission.sh': 'e0ca8bae2c34eabccd785059b811674b4430fe60', '.github/workflows/browser-qualification.yml': 'ad3d06e7bb3527ea79b4bea90fd0f5cf6579cb84', '.github/workflows/ap02-f2-native-device.yml': '7f2943ed316c334bcfa2ed4dc0ddcb45ef1404bd', '.github/workflows/qa-appium-replacement-pilot.yml': '8aee8c56e37927e1340bbc3e6ee7ddbdd92b51f6', 'mobile/android-probe/probe-npm.sh': '4942ec167e5e0af1cb57509049d846bdddb563e1', 'mobile/android-probe/test_native_inventory.py': '0d6dbe98fa5d2801117972b58c923f2153ec3bc4', 'mobile/android-probe/verify-build-inventory.py': '198b3137099c0bd67238678ab3b8e004d32b6285', 'scripts/diagnostics/appium-pilot/contract.test.mjs': '4cad00641f18798f2e6ac5490c1456912e721fdf'}
+
 class Hold(Exception): pass
 
 def need(ok, label):
@@ -93,23 +97,28 @@ def context(env):
 
 def manifest(m):
     need(type(m) is dict and set(m) == {'schema','policy','pr','head','base','parent','tree','branch'}, 'manifest fields')
-    need(type(m['schema']) is int and m['schema'] == 1 and m['policy'] in (POLICY, V2_POLICY) and number(m['pr']), 'manifest policy/PR')
+    need(type(m['schema']) is int and m['schema'] == 1 and m['policy'] in (POLICY, V2_POLICY, V3_POLICY) and number(m['pr']), 'manifest policy/PR')
     need(all(sha(m[k]) for k in ('head','base','parent','tree')) and m['head'] != m['base'], 'manifest SHA')
     need(isinstance(m['branch'], str) and re.fullmatch(r'candidate/[A-Za-z0-9][A-Za-z0-9_-]{0,79}', m['branch']) is not None, 'candidate branch')
     need(set(PATHS) == set(JOBS) and len(JOBS) == 12 and sum(map(len, JOBS.values())) == 23 and len(ENTRIES) == 14, 'fixed policy')
     if m['policy'] == V2_POLICY:
         need(m == V2_MANIFEST, 'exact V2 manifest')
+    elif m['policy'] == V3_POLICY:
+        need(m == V3_MANIFEST, 'exact V3 manifest')
     else:
-        need(m['head'] != V2_MANIFEST['head'], 'V2 candidate requires V2 policy')
+        need(m['head'] not in (V2_MANIFEST['head'], V3_MANIFEST['head']), 'candidate requires exact policy')
     return m.copy()
 
 def policy_entries(m):
     m = manifest(m)
     pins = dict(ENTRIES)
-    if m['policy'] == V2_POLICY:
+    if m['policy'] in (V2_POLICY, V3_POLICY):
         pins.update(V2_DELTA)
         need(len(pins) == 28 and len(V2_DELTA) == 18 and V2_EXECUTABLE in pins, 'fixed V2 policy')
-    return {path:(digest,'100755' if m['policy'] == V2_POLICY and path == V2_EXECUTABLE else '100644','blob')
+    if m['policy'] == V3_POLICY:
+        need(len(V3_DELTA) == 8 and set(V3_DELTA) <= set(pins), 'fixed V3 policy')
+        pins.update(V3_DELTA)
+    return {path:(digest,'100755' if m['policy'] in (V2_POLICY, V3_POLICY) and path == V2_EXECUTABLE else '100644','blob')
             for path,digest in pins.items()}
 
 def complete(data, key):

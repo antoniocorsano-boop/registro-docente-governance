@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "policy": "RD-12-23-V3-BETA-CLOSE",
+  "policy": "RD-12-23-V4-OBS52",
   "pr": 416,
-  "head": "4b5215b488d5d9eaff4e8948cb550bc65718bd6c",
+  "head": "021d52c5e93dfdf59c46c4a8195f934fb097b74b",
   "base": "1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1",
-  "parent": "5aea3c6e9deeb9b32fd8d3cff05ea613658af052",
-  "tree": "7426d9751454944dbb738cb8f7ae0ed1dcaaa640",
+  "parent": "3a00415af0c703b5d22a8ae4beb36ae987a4d873",
+  "tree": "b84199f5a9e55631fb90a6c0acde5831972fc838",
   "branch": "candidate/cand-prod-01"
 }

@@ -331,6 +331,9 @@ class R1Build01aTests(unittest.TestCase):
         elif m['policy'] == a.V3_POLICY:
             self.assertEqual(m, V3_EXPECTED)
             _, data = v3_fixture()
+        elif m['policy'] == 'RD-12-23-V4-OBS52':
+            self.assertEqual(m, V4_EXPECTED)
+            _, data = v4_fixture()
         else:
             self.assertEqual(m['policy'], a.POLICY)
             data = fixture(m)
@@ -344,7 +347,7 @@ class R1Build01aTests(unittest.TestCase):
             root = Path(directory)
             candidate = root/'candidate.json'
             with patch.object(a,'ROOT',root):
-                for expected in (V3_EXPECTED, V2_EXPECTED, historical_manifest(), future_manifest()):
+                for expected in (V4_EXPECTED, V3_EXPECTED, V2_EXPECTED, historical_manifest(), future_manifest()):
                     with self.subTest(policy=expected['policy'], pr=expected['pr']):
                         candidate.write_text(json.dumps(expected), encoding='utf-8')
                         self.test_shipped_manifest_selected_policy()
@@ -393,5 +396,84 @@ class V3Tests(unittest.TestCase):
         with self.assertRaises(a.Hold): a.plan(m,data.__getitem__)
     def test_live(self):
         probe=Tests(); probe.setUp(); probe.m,probe.data=v3_fixture(); out=probe.live(); self.assertFalse(out['release_authorized']); self.assertTrue(out['token_revoked']); self.assertEqual(probe.live()['state'],'ALREADY_ATTESTED'); self.assertEqual(len(probe.posts),1)
+
+
+V4_EXPECTED = {'schema': 1, 'policy': 'RD-12-23-V4-OBS52', 'pr': 416, 'head': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '3a00415af0c703b5d22a8ae4beb36ae987a4d873', 'tree': 'b84199f5a9e55631fb90a6c0acde5831972fc838', 'branch': 'candidate/cand-prod-01'}
+V4_EXPECTED_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '592086068e5e6a26b066849754e8e7d15afecb84'}
+
+def v4_fixture():
+    m=V4_EXPECTED.copy(); data=fixture(m)
+    pins=dict(a.ENTRIES); pins.update(V2_EXPECTED_DELTA); pins.update(V3_EXPECTED_DELTA); pins.update(V4_EXPECTED_DELTA)
+    data['git/trees/'+m['tree']+'?recursive=1']['tree']=[dict(path=k,sha=v,mode='100755' if k==V2_EXECUTABLE else '100644',type='blob') for k,v in pins.items()]
+    return m,data
+
+class V4Tests(unittest.TestCase):
+    def test_exact(self):
+        m,data=v4_fixture()
+        self.assertEqual(a.manifest(m),m)
+        self.assertEqual(len(a.policy_entries(m)),28)
+        self.assertEqual(a.plan(m,data.__getitem__),{'decision':'ready','candidate':m['head'],'workflows':12,'jobs':23,'check_id':None,'release_authorized':False})
+    def test_exact_manifest_and_no_downgrade(self):
+        for field in ('pr','head','base','parent','tree','branch','schema'):
+            with self.subTest(field=field),self.assertRaises(a.Hold):
+                a.manifest(dict(V4_EXPECTED,**{field:{'pr':417,'schema':2,'branch':'candidate/other'}.get(field,'f'*40)}))
+        for policy in (a.POLICY,a.V2_POLICY,a.V3_POLICY):
+            with self.subTest(policy=policy),self.assertRaises(a.Hold): a.manifest(dict(V4_EXPECTED,policy=policy))
+    def test_all_pins(self):
+        for path in [x['path'] for x in v4_fixture()[1]['git/trees/'+V4_EXPECTED['tree']+'?recursive=1']['tree']]:
+            for kind in ('digest','mode','type','missing','duplicate'):
+                m,data=v4_fixture(); rows=data['git/trees/'+m['tree']+'?recursive=1']['tree']; row=next(r for r in rows if r['path']==path)
+                if kind=='digest': row['sha']='0'*40
+                elif kind=='mode': row['mode']='120000'
+                elif kind=='type': row['type']='tree'
+                elif kind=='missing': rows.remove(row)
+                else: rows.append(copy.deepcopy(row))
+                with self.subTest(path=path,kind=kind), self.assertRaisesRegex(a.Hold,'policy blob drift'): a.plan(m,data.__getitem__)
+    def test_old_v3_pin_refused(self):
+        m,data=v4_fixture(); row=next(r for r in data['git/trees/'+m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh'); row['sha']=V3_EXPECTED_DELTA[row['path']]
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'): a.public_plan(m,data.__getitem__)
+    def test_superseded_obs44_manifest_and_pin_refused(self):
+        previous=dict(V4_EXPECTED,policy='RD-12-23-V4-OBS44',head='d3cadb5088673a36ceed0c399b19f8887e944689',parent='8c28e74d7c2fbbcf1f156e0fe985af5cdc843f2c',tree='43e18d0b8282565e454764acaab8a8edf9822ea6')
+        for policy in (previous['policy'], a.V4_POLICY):
+            with self.assertRaises(a.Hold): a.manifest(dict(previous,policy=policy))
+        m,data=v4_fixture(); row=next(r for r in data['git/trees/'+m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh'); row['sha']='3e3bed9b36298a35eba7735043f9f538045d5e48'
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'): a.public_plan(m,data.__getitem__)
+    def test_superseded_obs50_manifest_and_pin_refused(self):
+        previous={'schema': 1, 'policy': 'RD-12-23-V4-OBS50', 'pr': 416, 'head': '3a00415af0c703b5d22a8ae4beb36ae987a4d873', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': 'd3cadb5088673a36ceed0c399b19f8887e944689', 'tree': '1cf4427adbf350fa00e436429c673ee35c04ef89', 'branch': 'candidate/cand-prod-01'}
+        for policy in (previous['policy'], a.V4_POLICY):
+            with self.assertRaises(a.Hold): a.manifest(dict(previous,policy=policy))
+        m,data=v4_fixture(); row=next(r for r in data['git/trees/'+m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh'); row['sha']='3f2621b48f0a2f81c1f01656cb139497ea010597'
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'): a.public_plan(m,data.__getitem__)
+    def test_job_check_provenance(self):
+        for kind in ('missing','duplicate','skipped','wrong_app','wrong_head','wrong_suite','unprotected','wrong_parent','wrong_tree','wrong_repo','repeat','wrong_pr'):
+            m,data=v4_fixture(); j=data['actions/runs/45937846094/jobs?per_page=100']; c=data['commits/'+m['head']+'/check-runs?per_page=100&filter=latest']; w=data['actions/runs/45937846094']; co=data['git/commits/'+m['head']]
+            if kind=='missing': j['jobs'].clear();j['total_count']=0
+            elif kind=='duplicate': c['check_runs'].append(copy.deepcopy(c['check_runs'][0]));c['total_count']+=1
+            elif kind=='skipped': j['jobs'][0]['conclusion']='skipped'
+            elif kind=='wrong_app': c['check_runs'][0]['app']['id']=0
+            elif kind=='wrong_head': c['check_runs'][0]['head_sha']='0'*40
+            elif kind=='wrong_suite': c['check_runs'][0]['check_suite']['id']=0
+            elif kind=='unprotected': data['branches/main']['protected']=False
+            elif kind=='wrong_parent': co['parents'][0]['sha']='0'*40
+            elif kind=='wrong_tree': co['tree']['sha']='0'*40
+            elif kind=='wrong_repo': w['head_repository']['id']=0
+            elif kind=='repeat': w['run_attempt']=2
+            else: w['pull_requests']=[]
+            with self.subTest(kind=kind),self.assertRaises(a.Hold): a.plan(m,data.__getitem__)
+    def test_live_revocation_idempotence_and_no_release(self):
+        probe=Tests();probe.setUp();probe.m,probe.data=v4_fixture()
+        out=probe.live();self.assertEqual(out['state'],'CHECK_EMITTED');self.assertTrue(out['token_revoked']);self.assertFalse(out['release_authorized'])
+        self.assertEqual(probe.posts,[a.payload(probe.m,ENV['GITHUB_RUN_ID'])]);self.assertEqual(probe.revoked,['synthetic'])
+        self.assertEqual(probe.live()['state'],'ALREADY_ATTESTED');self.assertEqual(len(probe.posts),1);self.assertEqual(probe.revoked,['synthetic','synthetic'])
+    def test_wrong_attestation_no_emission(self):
+        for kind in ('app','external_id','details_url','head_sha'):
+            probe=Tests();probe.setUp();probe.m,probe.data=v4_fixture(); c=dict(a.payload(probe.m,'777'),id=88,app={'id':a.APP})
+            c[kind]={'id':0} if kind=='app' else 'wrong';probe.add_check(c)
+            with self.subTest(kind=kind),self.assertRaises(a.Hold): probe.live()
+            self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
+    def test_live_pin_drift_no_emission(self):
+        probe=Tests();probe.setUp();probe.m,probe.data=v4_fixture();probe.data['git/trees/'+probe.m['tree']+'?recursive=1']['tree'][0]['sha']='0'*40
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'):probe.live()
+        self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -73,9 +73,9 @@ V3_POLICY = 'RD-12-23-V3-BETA-CLOSE'
 V3_MANIFEST = {'schema': 1, 'policy': 'RD-12-23-V3-BETA-CLOSE', 'pr': 416, 'head': '4b5215b488d5d9eaff4e8948cb550bc65718bd6c', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '5aea3c6e9deeb9b32fd8d3cff05ea613658af052', 'tree': '7426d9751454944dbb738cb8f7ae0ed1dcaaa640', 'branch': 'candidate/cand-prod-01'}
 V3_DELTA = {'scripts/diagnostics/android-r3-admission.sh': 'e0ca8bae2c34eabccd785059b811674b4430fe60', '.github/workflows/browser-qualification.yml': 'ad3d06e7bb3527ea79b4bea90fd0f5cf6579cb84', '.github/workflows/ap02-f2-native-device.yml': '7f2943ed316c334bcfa2ed4dc0ddcb45ef1404bd', '.github/workflows/qa-appium-replacement-pilot.yml': '8aee8c56e37927e1340bbc3e6ee7ddbdd92b51f6', 'mobile/android-probe/probe-npm.sh': '4942ec167e5e0af1cb57509049d846bdddb563e1', 'mobile/android-probe/test_native_inventory.py': '0d6dbe98fa5d2801117972b58c923f2153ec3bc4', 'mobile/android-probe/verify-build-inventory.py': '198b3137099c0bd67238678ab3b8e004d32b6285', 'scripts/diagnostics/appium-pilot/contract.test.mjs': '4cad00641f18798f2e6ac5490c1456912e721fdf'}
 
-V4_POLICY = 'RD-12-23-V4-OBS52'
-V4_MANIFEST = {'schema': 1, 'policy': 'RD-12-23-V4-OBS52', 'pr': 416, 'head': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '3a00415af0c703b5d22a8ae4beb36ae987a4d873', 'tree': 'b84199f5a9e55631fb90a6c0acde5831972fc838', 'branch': 'candidate/cand-prod-01'}
-V4_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '592086068e5e6a26b066849754e8e7d15afecb84'}
+V4_POLICY = 'RD-12-23-V4-OBS54'
+V4_MANIFEST = {'schema': 1, 'policy': 'RD-12-23-V4-OBS54', 'pr': 416, 'head': 'ceee221a74e22e2030a46b467e172d8b26454bf3', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'tree': '1f02eb588d952b61ca46bd3baa563f6385ba0b72', 'branch': 'candidate/cand-prod-01'}
+V4_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '1dc8deb5841a378a13d863e3437ce05a1ed7134d'}
 
 class Hold(Exception): pass
 
@@ -112,7 +112,7 @@ def manifest(m):
     elif m['policy'] == V4_POLICY:
         need(m == V4_MANIFEST, 'exact V4 manifest')
     else:
-        need(m['head'] not in (V2_MANIFEST['head'], V3_MANIFEST['head'], V4_MANIFEST['head']), 'candidate requires exact policy')
+        need(m['head'] not in (V2_MANIFEST['head'], V3_MANIFEST['head'], V4_MANIFEST['head'], '021d52c5e93dfdf59c46c4a8195f934fb097b74b'), 'candidate requires exact policy')
     return m.copy()
 
 def policy_entries(m):

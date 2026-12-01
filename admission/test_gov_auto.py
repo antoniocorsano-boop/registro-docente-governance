@@ -331,7 +331,7 @@ class R1Build01aTests(unittest.TestCase):
         elif m['policy'] == a.V3_POLICY:
             self.assertEqual(m, V3_EXPECTED)
             _, data = v3_fixture()
-        elif m['policy'] == 'RD-12-23-V4-OBS52':
+        elif m['policy'] == 'RD-12-23-V4-OBS54':
             self.assertEqual(m, V4_EXPECTED)
             _, data = v4_fixture()
         else:
@@ -398,8 +398,8 @@ class V3Tests(unittest.TestCase):
         probe=Tests(); probe.setUp(); probe.m,probe.data=v3_fixture(); out=probe.live(); self.assertFalse(out['release_authorized']); self.assertTrue(out['token_revoked']); self.assertEqual(probe.live()['state'],'ALREADY_ATTESTED'); self.assertEqual(len(probe.posts),1)
 
 
-V4_EXPECTED = {'schema': 1, 'policy': 'RD-12-23-V4-OBS52', 'pr': 416, 'head': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '3a00415af0c703b5d22a8ae4beb36ae987a4d873', 'tree': 'b84199f5a9e55631fb90a6c0acde5831972fc838', 'branch': 'candidate/cand-prod-01'}
-V4_EXPECTED_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '592086068e5e6a26b066849754e8e7d15afecb84'}
+V4_EXPECTED = {'schema': 1, 'policy': 'RD-12-23-V4-OBS54', 'pr': 416, 'head': 'ceee221a74e22e2030a46b467e172d8b26454bf3', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'tree': '1f02eb588d952b61ca46bd3baa563f6385ba0b72', 'branch': 'candidate/cand-prod-01'}
+V4_EXPECTED_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '1dc8deb5841a378a13d863e3437ce05a1ed7134d'}
 
 def v4_fixture():
     m=V4_EXPECTED.copy(); data=fixture(m)
@@ -443,6 +443,12 @@ class V4Tests(unittest.TestCase):
         for policy in (previous['policy'], a.V4_POLICY):
             with self.assertRaises(a.Hold): a.manifest(dict(previous,policy=policy))
         m,data=v4_fixture(); row=next(r for r in data['git/trees/'+m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh'); row['sha']='3f2621b48f0a2f81c1f01656cb139497ea010597'
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'): a.public_plan(m,data.__getitem__)
+    def test_superseded_obs52_manifest_and_pin_refused(self):
+        previous={'schema': 1, 'policy': 'RD-12-23-V4-OBS52', 'pr': 416, 'head': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '3a00415af0c703b5d22a8ae4beb36ae987a4d873', 'tree': 'b84199f5a9e55631fb90a6c0acde5831972fc838', 'branch': 'candidate/cand-prod-01'}
+        for policy in (previous['policy'], a.V4_POLICY, a.POLICY):
+            with self.assertRaises(a.Hold): a.manifest(dict(previous,policy=policy))
+        m,data=v4_fixture(); row=next(r for r in data['git/trees/'+m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh'); row['sha']='592086068e5e6a26b066849754e8e7d15afecb84'
         with self.assertRaisesRegex(a.Hold,'policy blob drift'): a.public_plan(m,data.__getitem__)
     def test_job_check_provenance(self):
         for kind in ('missing','duplicate','skipped','wrong_app','wrong_head','wrong_suite','unprotected','wrong_parent','wrong_tree','wrong_repo','repeat','wrong_pr'):

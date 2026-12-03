@@ -77,6 +77,39 @@ V4_POLICY = 'RD-12-23-V4-OBS54'
 V4_MANIFEST = {'schema': 1, 'policy': 'RD-12-23-V4-OBS54', 'pr': 416, 'head': 'ceee221a74e22e2030a46b467e172d8b26454bf3', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '021d52c5e93dfdf59c46c4a8195f934fb097b74b', 'tree': '1f02eb588d952b61ca46bd3baa563f6385ba0b72', 'branch': 'candidate/cand-prod-01'}
 V4_DELTA = {'scripts/diagnostics/android-r3-admission.sh': '1dc8deb5841a378a13d863e3437ce05a1ed7134d'}
 
+# Proposed independent exact-candidate policy. V5 was a local proposal only.
+V6_POLICY = 'RD-12-23-V6-RD-SCA43'
+V6_MANIFEST = {'schema': 1,
+ 'policy': 'RD-12-23-V6-RD-SCA43',
+ 'pr': 416,
+ 'head': '7f84daacc54df09cbbdc232188bf352648129639',
+ 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1',
+ 'parent': '2fb2fe5864a736edf5a6d5fe424e80b69e439fc9',
+ 'tree': '600fda4e6c1b34be0a0a202b949de5be8752b8bd',
+ 'branch': 'candidate/cand-prod-01'}
+V6_DELTA = {'.github/workflows/ap02-f2-native-device.yml': 'cdcd7cfc6da99f40d5824d943c778067042b95e1',
+ '.github/workflows/mobile-01-android-probe.yml': 'da30a634c59b9334e4abf5c9fe30db412a3fe210',
+ '.github/workflows/qa-appium-replacement-pilot.yml': 'c536f1dfd1339f92cab4d00a79711f177a3c9960',
+ '.github/workflows/val01-native-evidence.yml': '0d37649f0447569285f3faf363fa5d4fa7ed2728',
+ 'mobile/android-probe/.gitignore': 'd1629c13011e469a0393248e4a0bccb176db27d2',
+ 'mobile/android-probe/README.md': 'ff5a59df5046b305ab969037821534986b74f815',
+ 'mobile/android-probe/acquire-lint-sca.sh': '2100972524370b21daa0f7efe452496f6b2b7ee8',
+ 'mobile/android-probe/build-contract.py': '7c8c6910a52551c686706e2f6f80b7a836d51ea8',
+ 'mobile/android-probe/lint-graph-fixture.json': 'd5a83ec4c5bdaa8dc7d749d37cdb3ac28b76a885',
+ 'mobile/android-probe/lint-graph-reference.json': '5923d18122abaf0abc74b3ea82b53906a98f6e06',
+ 'mobile/android-probe/lint-inventory.init.gradle': '12d1f2f16cb58102edc99de0c27c923800abb06a',
+ 'mobile/android-probe/lint-security.init.gradle': 'e10394de13c7a3bad4c10cc89e6123799ef75881',
+ 'mobile/android-probe/package-lock.json': '835612fdb24bac607569d591b415366a6c1f916d',
+ 'mobile/android-probe/package.json': 'c0866446654b8661ef89667ef3bd107691b19c7f',
+ 'mobile/android-probe/test_lint_inventory.py': '06a9cec575cca2a4f66892cd2717d2c0e5c168ad',
+ 'mobile/android-probe/verification-metadata.xml': '4c8396185b717457b5b3bfd8aa51b8c6f110604f',
+ 'mobile/android-probe/verify-lint-inventory.py': '1825f28f288c2227833699b68d3d44a8b7033709',
+ 'scripts/diagnostics/android-r3-admission.sh': 'f27c9aec4c8b2c256975498053daaacbcba6000d',
+ 'scripts/diagnostics/appium-pilot/contract.test.mjs': '5b49b04dcb5221a29c46f9dfa66ae9531008c8fb',
+ 'src/security/mobile01AndroidProbeContract.test.ts': 'a14317754a530058298d804943e632f2fbd51b4a',
+ 'src/security/mobile01AndroidVisualContract.test.ts': '494680f00ec9ca287c49d16ae558e830acce686d'}
+V6_ADDED = frozenset(('mobile/android-probe/README.md', 'mobile/android-probe/acquire-lint-sca.sh', 'mobile/android-probe/lint-graph-fixture.json', 'mobile/android-probe/lint-graph-reference.json', 'mobile/android-probe/lint-inventory.init.gradle', 'mobile/android-probe/lint-security.init.gradle', 'mobile/android-probe/package.json', 'mobile/android-probe/test_lint_inventory.py', 'mobile/android-probe/verify-lint-inventory.py', 'src/security/mobile01AndroidProbeContract.test.ts', 'src/security/mobile01AndroidVisualContract.test.ts'))
+
 class Hold(Exception): pass
 
 def need(ok, label):
@@ -101,7 +134,7 @@ def context(env):
 
 def manifest(m):
     need(type(m) is dict and set(m) == {'schema','policy','pr','head','base','parent','tree','branch'}, 'manifest fields')
-    need(type(m['schema']) is int and m['schema'] == 1 and m['policy'] in (POLICY, V2_POLICY, V3_POLICY, V4_POLICY) and number(m['pr']), 'manifest policy/PR')
+    need(type(m['schema']) is int and m['schema'] == 1 and m['policy'] in (POLICY, V2_POLICY, V3_POLICY, V4_POLICY, V6_POLICY) and number(m['pr']), 'manifest policy/PR')
     need(all(sha(m[k]) for k in ('head','base','parent','tree')) and m['head'] != m['base'], 'manifest SHA')
     need(isinstance(m['branch'], str) and re.fullmatch(r'candidate/[A-Za-z0-9][A-Za-z0-9_-]{0,79}', m['branch']) is not None, 'candidate branch')
     need(set(PATHS) == set(JOBS) and len(JOBS) == 12 and sum(map(len, JOBS.values())) == 23 and len(ENTRIES) == 14, 'fixed policy')
@@ -111,23 +144,30 @@ def manifest(m):
         need(m == V3_MANIFEST, 'exact V3 manifest')
     elif m['policy'] == V4_POLICY:
         need(m == V4_MANIFEST, 'exact V4 manifest')
+    elif m['policy'] == V6_POLICY:
+        need(m == V6_MANIFEST, 'exact V6 manifest')
     else:
-        need(m['head'] not in (V2_MANIFEST['head'], V3_MANIFEST['head'], V4_MANIFEST['head'], '021d52c5e93dfdf59c46c4a8195f934fb097b74b'), 'candidate requires exact policy')
+        need(m['head'] not in (V2_MANIFEST['head'], V3_MANIFEST['head'], V4_MANIFEST['head'], V6_MANIFEST['head'], '021d52c5e93dfdf59c46c4a8195f934fb097b74b'), 'candidate requires exact policy')
     return m.copy()
 
 def policy_entries(m):
     m = manifest(m)
     pins = dict(ENTRIES)
-    if m['policy'] in (V2_POLICY, V3_POLICY, V4_POLICY):
+    if m['policy'] in (V2_POLICY, V3_POLICY, V4_POLICY, V6_POLICY):
         pins.update(V2_DELTA)
         need(len(pins) == 28 and len(V2_DELTA) == 18 and V2_EXECUTABLE in pins, 'fixed V2 policy')
-    if m['policy'] in (V3_POLICY, V4_POLICY):
+    if m['policy'] in (V3_POLICY, V4_POLICY, V6_POLICY):
         need(len(V3_DELTA) == 8 and set(V3_DELTA) <= set(pins), 'fixed V3 policy')
         pins.update(V3_DELTA)
-    if m['policy'] == V4_POLICY:
+    if m['policy'] in (V4_POLICY, V6_POLICY):
         need(len(V4_DELTA) == 1 and set(V4_DELTA) == {'scripts/diagnostics/android-r3-admission.sh'} and set(V4_DELTA) <= set(pins), 'fixed V4 policy')
         pins.update(V4_DELTA)
-    return {path:(digest,'100755' if m['policy'] in (V2_POLICY, V3_POLICY, V4_POLICY) and path == V2_EXECUTABLE else '100644','blob')
+    if m['policy'] == V6_POLICY:
+        need(len(pins) == 28 and set(V6_DELTA) - set(pins) == V6_ADDED and len(V6_ADDED) == 11, 'fixed V6 policy')
+        need(len(V6_DELTA) == 21 and all(sha(digest) for digest in V6_DELTA.values()), 'fixed V6 delta')
+        pins.update(V6_DELTA)
+        need(len(pins) == 39, 'fixed V6 inventory')
+    return {path:(digest,'100755' if m['policy'] in (V2_POLICY, V3_POLICY, V4_POLICY, V6_POLICY) and path == V2_EXECUTABLE else '100644','blob')
             for path,digest in pins.items()}
 
 def complete(data, key):

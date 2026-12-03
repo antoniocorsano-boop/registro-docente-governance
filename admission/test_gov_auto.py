@@ -334,6 +334,9 @@ class R1Build01aTests(unittest.TestCase):
         elif m['policy'] == 'RD-12-23-V4-OBS54':
             self.assertEqual(m, V4_EXPECTED)
             _, data = v4_fixture()
+        elif m['policy'] == 'RD-12-23-V6-RD-SCA43':
+            self.assertEqual(m, V6_EXPECTED)
+            _, data = v6_fixture()
         else:
             self.assertEqual(m['policy'], a.POLICY)
             data = fixture(m)
@@ -347,7 +350,7 @@ class R1Build01aTests(unittest.TestCase):
             root = Path(directory)
             candidate = root/'candidate.json'
             with patch.object(a,'ROOT',root):
-                for expected in (V4_EXPECTED, V3_EXPECTED, V2_EXPECTED, historical_manifest(), future_manifest()):
+                for expected in (V6_EXPECTED, V4_EXPECTED, V3_EXPECTED, V2_EXPECTED, historical_manifest(), future_manifest()):
                     with self.subTest(policy=expected['policy'], pr=expected['pr']):
                         candidate.write_text(json.dumps(expected), encoding='utf-8')
                         self.test_shipped_manifest_selected_policy()
@@ -479,6 +482,112 @@ class V4Tests(unittest.TestCase):
             self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
     def test_live_pin_drift_no_emission(self):
         probe=Tests();probe.setUp();probe.m,probe.data=v4_fixture();probe.data['git/trees/'+probe.m['tree']+'?recursive=1']['tree'][0]['sha']='0'*40
+        with self.assertRaisesRegex(a.Hold,'policy blob drift'):probe.live()
+        self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
+
+
+# RD-SCA-43: independent exact manifest and expected tree entries.
+V6_EXPECTED = {'schema': 1, 'policy': 'RD-12-23-V6-RD-SCA43', 'pr': 416, 'head': '7f84daacc54df09cbbdc232188bf352648129639', 'base': '1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1', 'parent': '2fb2fe5864a736edf5a6d5fe424e80b69e439fc9', 'tree': '600fda4e6c1b34be0a0a202b949de5be8752b8bd', 'branch': 'candidate/cand-prod-01'}
+V6_EXPECTED_PINS = {
+    '.github/workflows/ap02-f2-native-device.yml': ('cdcd7cfc6da99f40d5824d943c778067042b95e1', '100644', 'blob'),
+    '.github/workflows/behavior-integrity-qualification.yml': ('d0205c714ef623348cf398c411f81d0f5c387461', '100644', 'blob'),
+    '.github/workflows/beta2-archive-compatibility.yml': ('e4b8b92adb988c715950f0d0417f4b93fac18d71', '100644', 'blob'),
+    '.github/workflows/beta2-reference-qualification.yml': ('f0f710669a3c1ebc5ce3b1d6632cdf707d0dd5d7', '100644', 'blob'),
+    '.github/workflows/browser-qualification.yml': ('ad3d06e7bb3527ea79b4bea90fd0f5cf6579cb84', '100644', 'blob'),
+    '.github/workflows/flow-03-contract-qualification.yml': ('c7d899776f00cab27dedcd95cbd1247bf1cb04d9', '100644', 'blob'),
+    '.github/workflows/header-01-isolated-qualification.yml': ('63a702f1cb45888efb8f7c33a44cb100344bc51c', '100644', 'blob'),
+    '.github/workflows/mobile-01-android-probe.yml': ('da30a634c59b9334e4abf5c9fe30db412a3fe210', '100644', 'blob'),
+    '.github/workflows/mobile-density-02-qualification.yml': ('8443ac7dcd15e2703812051cfe34bcbcf4e74ce6', '100644', 'blob'),
+    '.github/workflows/nav-context-01-isolated-qualification.yml': ('eb366d463f3ab62bf1ad81c80820ab6680d5e1a0', '100644', 'blob'),
+    '.github/workflows/predeploy-security-qualification.yml': ('a46b6a9a4a0c846312ae794b1c246dd4d4eaa76f', '100644', 'blob'),
+    '.github/workflows/qa-appium-replacement-pilot.yml': ('c536f1dfd1339f92cab4d00a79711f177a3c9960', '100644', 'blob'),
+    '.github/workflows/qualification-invariants.yml': ('e95265520a314b44b2b43bf3e9fe7fd0a9caf90e', '100644', 'blob'),
+    '.github/workflows/val01-native-evidence.yml': ('0d37649f0447569285f3faf363fa5d4fa7ed2728', '100644', 'blob'),
+    'mobile/android-probe/.gitignore': ('d1629c13011e469a0393248e4a0bccb176db27d2', '100644', 'blob'),
+    'mobile/android-probe/README.md': ('ff5a59df5046b305ab969037821534986b74f815', '100644', 'blob'),
+    'mobile/android-probe/acquire-lint-sca.sh': ('2100972524370b21daa0f7efe452496f6b2b7ee8', '100644', 'blob'),
+    'mobile/android-probe/build-contract.py': ('7c8c6910a52551c686706e2f6f80b7a836d51ea8', '100644', 'blob'),
+    'mobile/android-probe/build-inventory.init.gradle': ('633ccf85fd94ea2b63f8fe6599e23c31a7e818f3', '100644', 'blob'),
+    'mobile/android-probe/gradle-8.14.8/.gitattributes': ('3cec56724bc7eb7b519330c29c44a369cb8e90be', '100644', 'blob'),
+    'mobile/android-probe/gradle-8.14.8/gradle-wrapper.jar': ('02f06ab2a396743f0052e4328b0e5ac2cdd8b3d2', '100644', 'blob'),
+    'mobile/android-probe/gradle-8.14.8/gradlew': ('23d15a9367071145e9c79bb4ddf879d1fbe78b5d', '100755', 'blob'),
+    'mobile/android-probe/gradle-8.14.8/gradlew.bat': ('5eed7ee8452842305a18a4eb967442683808226a', '100644', 'blob'),
+    'mobile/android-probe/lint-graph-fixture.json': ('d5a83ec4c5bdaa8dc7d749d37cdb3ac28b76a885', '100644', 'blob'),
+    'mobile/android-probe/lint-graph-reference.json': ('5923d18122abaf0abc74b3ea82b53906a98f6e06', '100644', 'blob'),
+    'mobile/android-probe/lint-inventory.init.gradle': ('12d1f2f16cb58102edc99de0c27c923800abb06a', '100644', 'blob'),
+    'mobile/android-probe/lint-security.init.gradle': ('e10394de13c7a3bad4c10cc89e6123799ef75881', '100644', 'blob'),
+    'mobile/android-probe/package-lock.json': ('835612fdb24bac607569d591b415366a6c1f916d', '100644', 'blob'),
+    'mobile/android-probe/package.json': ('c0866446654b8661ef89667ef3bd107691b19c7f', '100644', 'blob'),
+    'mobile/android-probe/probe-npm.sh': ('4942ec167e5e0af1cb57509049d846bdddb563e1', '100644', 'blob'),
+    'mobile/android-probe/test_lint_inventory.py': ('06a9cec575cca2a4f66892cd2717d2c0e5c168ad', '100644', 'blob'),
+    'mobile/android-probe/test_native_inventory.py': ('0d6dbe98fa5d2801117972b58c923f2153ec3bc4', '100644', 'blob'),
+    'mobile/android-probe/verification-metadata.xml': ('4c8396185b717457b5b3bfd8aa51b8c6f110604f', '100644', 'blob'),
+    'mobile/android-probe/verify-build-inventory.py': ('198b3137099c0bd67238678ab3b8e004d32b6285', '100644', 'blob'),
+    'mobile/android-probe/verify-lint-inventory.py': ('1825f28f288c2227833699b68d3d44a8b7033709', '100644', 'blob'),
+    'scripts/diagnostics/android-r3-admission.sh': ('f27c9aec4c8b2c256975498053daaacbcba6000d', '100644', 'blob'),
+    'scripts/diagnostics/appium-pilot/contract.test.mjs': ('5b49b04dcb5221a29c46f9dfa66ae9531008c8fb', '100644', 'blob'),
+    'src/security/mobile01AndroidProbeContract.test.ts': ('a14317754a530058298d804943e632f2fbd51b4a', '100644', 'blob'),
+    'src/security/mobile01AndroidVisualContract.test.ts': ('494680f00ec9ca287c49d16ae558e830acce686d', '100644', 'blob'),
+}
+
+def v6_fixture():
+    m=V6_EXPECTED.copy(); data=fixture(m)
+    data['git/trees/'+m['tree']+'?recursive=1']['tree']=[dict(path=k,sha=v[0],mode=v[1],type=v[2]) for k,v in V6_EXPECTED_PINS.items()]
+    return m,data
+
+class V6Tests(unittest.TestCase):
+    def test_exact(self):
+        m,data=v6_fixture(); self.assertEqual(a.manifest(m),m)
+        self.assertEqual(len(V6_EXPECTED_PINS),39)
+        self.assertEqual(a.policy_entries(m),V6_EXPECTED_PINS)
+        self.assertEqual(a.plan(m,data.__getitem__),{'decision':'ready','candidate':m['head'],'workflows':12,'jobs':23,'check_id':None,'release_authorized':False})
+    def test_identity_and_no_downgrade(self):
+        for field in ('pr','head','base','parent','tree','branch','schema'):
+            with self.subTest(field=field),self.assertRaises(a.Hold):
+                a.manifest(dict(V6_EXPECTED,**{field:{'pr':417,'schema':2,'branch':'candidate/other'}.get(field,'f'*40)}))
+        for policy in (a.POLICY,a.V2_POLICY,a.V3_POLICY,a.V4_POLICY,'RD-12-23-V5-OBS65'):
+            with self.subTest(policy=policy),self.assertRaises(a.Hold):a.manifest(dict(V6_EXPECTED,policy=policy))
+    def test_all_pins(self):
+        for path in V6_EXPECTED_PINS:
+            for kind in ('digest','mode','type','missing','duplicate'):
+                m,data=v6_fixture(); rows=data['git/trees/'+m['tree']+'?recursive=1']['tree']; row=next(r for r in rows if r['path']==path)
+                if kind=='digest': row['sha']='0'*40
+                elif kind=='mode': row['mode']='120000'
+                elif kind=='type': row['type']='tree'
+                elif kind=='missing': rows.remove(row)
+                else: rows.append(copy.deepcopy(row))
+                with self.subTest(path=path,kind=kind),self.assertRaisesRegex(a.Hold,'policy blob drift'):a.plan(m,data.__getitem__)
+    def test_job_check_provenance(self):
+        for kind in ('missing','duplicate','skipped','wrong_app','wrong_head','wrong_suite','unprotected','wrong_parent','wrong_tree','wrong_repo','repeat','wrong_pr','no_runs'):
+            m,data=v6_fixture(); j=data['actions/runs/45937846094/jobs?per_page=100']; c=data['commits/'+m['head']+'/check-runs?per_page=100&filter=latest']; w=data['actions/runs/45937846094']; co=data['git/commits/'+m['head']]
+            if kind=='missing': j['jobs'].clear();j['total_count']=0
+            elif kind=='duplicate': c['check_runs'].append(copy.deepcopy(c['check_runs'][0]));c['total_count']+=1
+            elif kind=='skipped': j['jobs'][0]['conclusion']='skipped'
+            elif kind=='wrong_app': c['check_runs'][0]['app']['id']=0
+            elif kind=='wrong_head': c['check_runs'][0]['head_sha']='0'*40
+            elif kind=='wrong_suite': c['check_runs'][0]['check_suite']['id']=0
+            elif kind=='unprotected': data['branches/main']['protected']=False
+            elif kind=='wrong_parent': co['parents'][0]['sha']='0'*40
+            elif kind=='wrong_tree': co['tree']['sha']='0'*40
+            elif kind=='wrong_repo': w['head_repository']['id']=0
+            elif kind=='repeat': w['run_attempt']=2
+            elif kind=='wrong_pr': w['pull_requests']=[]
+            else: data['actions/runs?head_sha='+m['head']+'&event=pull_request&per_page=100']={'total_count':0,'workflow_runs':[]}
+            with self.subTest(kind=kind),self.assertRaises(a.Hold):a.plan(m,data.__getitem__)
+    def test_live_revocation_idempotence_and_no_release(self):
+        probe=Tests();probe.setUp();probe.m,probe.data=v6_fixture()
+        out=probe.live();self.assertEqual(out['state'],'CHECK_EMITTED');self.assertTrue(out['token_revoked']);self.assertFalse(out['release_authorized'])
+        self.assertEqual(probe.posts,[a.payload(probe.m,ENV['GITHUB_RUN_ID'])]);self.assertEqual(probe.revoked,['synthetic'])
+        self.assertEqual(probe.live()['state'],'ALREADY_ATTESTED');self.assertEqual(len(probe.posts),1);self.assertEqual(probe.revoked,['synthetic','synthetic'])
+    def test_wrong_attestation_no_emission(self):
+        for kind in ('app','external_id','details_url','head_sha'):
+            probe=Tests();probe.setUp();probe.m,probe.data=v6_fixture(); c=dict(a.payload(probe.m,'777'),id=88,app={'id':a.APP})
+            c[kind]={'id':0} if kind=='app' else 'wrong';probe.add_check(c)
+            with self.subTest(kind=kind),self.assertRaises(a.Hold):probe.live()
+            self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
+    def test_live_verifier_drift_no_emission(self):
+        probe=Tests();probe.setUp();probe.m,probe.data=v6_fixture()
+        row=next(r for r in probe.data['git/trees/'+probe.m['tree']+'?recursive=1']['tree'] if r['path']=='scripts/diagnostics/android-r3-admission.sh');row['sha']='0'*40
         with self.assertRaisesRegex(a.Hold,'policy blob drift'):probe.live()
         self.assertEqual(probe.posts,[]);self.assertEqual(probe.revoked,['synthetic'])
 

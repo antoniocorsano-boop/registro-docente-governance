@@ -58,7 +58,7 @@ class Composition(unittest.TestCase):
         for gen in (lambda:(historical_manifest(),fixture(historical_manifest())),v2_fixture,v3_fixture,v4_fixture,v6_fixture):
             m,d=gen();self.assertEqual(v6.plan(m,d.__getitem__)['decision'],'ready')
     def test_unapproved_third_candidate(self):
-        m,d=fixture_for(REPO,'local_rc5');case=copy.deepcopy(CASES['local_rc5']);case['manifest']['head']='cfacf9680e049472f96c726b4e8f2e2999c6a7bc';case['observation']=p.observe(REPO,case['manifest']['head'],case['manifest']['base'],[r['path'] for r in POLICY['pin_baseline']]);case['manifest'].update({k:v for k,v in case['observation'].items() if k!='pins'});self.assertEqual(composed(REPO,case,m,d,ENV)['comparison'],'HOLD')
+        m,d=fixture_for(REPO,'local_rc5');case=copy.deepcopy(CASES['local_rc5']);case['manifest']['head']='cfacf9680e049472f96c726b4e8f2e2999c6a7bc';case['observation']=p.observe(REPO,case['manifest']['head'],case['manifest']['base'],[r['path'] for r in POLICY['pin_baseline']]);case['manifest'].update({k:v for k,v in case['observation'].items() if k!='pins'});result=composed(REPO,case,m,d,ENV);self.assertEqual(result['comparison'],'HOLD');self.assertEqual(result['reason'],'unrecognized fixture manifest')
 class Successor(unittest.TestCase):
     def setup_fixture(self):
         case=json.loads((D/'chain-fixture.json').read_text());m,pins,hist=expected_successor(REPO,case);data=fixture(m);data['git/trees/'+m['tree']+'?recursive=1']['tree']=[dict(path=k,**val) for k,val in sorted(inventory(REPO,m['head']).items())];return case,m,data
@@ -81,15 +81,23 @@ class Successor(unittest.TestCase):
                 chain['records']={'reverse':records[::-1],'missing':records[1:],'duplicate':records+[records[-1]],'empty':[]}[variant]
                 self.assertEqual(composed_successor(REPO,chain,m,d,ENV)['comparison'],'HOLD')
 class Closure(unittest.TestCase):
+    def load_report(self):
+        doc=json.loads((D/'dependency-recomputed.json').read_text())
+        self.assertEqual((doc['typescript'],doc['base'],doc['lab']),('5.8.3','7f84daacc54df09cbbdc232188bf352648129639','cfacf9680e049472f96c726b4e8f2e2999c6a7bc'))
+        entries={'src/security/vaultGate.test.ts','src/security/backupRestore.test.ts','src/security/planningPersistence.test.ts','src/security/secureVault.test.ts'}
+        self.assertEqual(len(doc['reports']),len(entries))
+        self.assertEqual({item['entry'] for item in doc['reports']},entries)
+        self.assertEqual({item['entry'] for item in doc['reports'] if not item['changed']},{'src/security/secureVault.test.ts'})
+        return doc
     def record(self,entry,doc):
         r=dict(id='synthetic-only',status='PASS',commit=doc['base'],policy='synthetic-policy',environment='synthetic-env',perimeter='synthetic',kind='COMPONENT_CONTEXT',scope=[entry],snapshot=e.snapshot(REPO,doc['base'],[entry]),issued='2026-12-01T00:00:00Z',expires='2026-12-07T00:00:00Z',closure='SYNTHETIC_REVIEWED');a=dict(mode='SYNTHETIC_LAB_ONLY',records={r['id']:e.sha(e.canonical(r))},revocation_status='CHECKED_SYNTHETIC',revoked=[]);q=dict(candidate=doc['lab'],policy=r['policy'],environment=r['environment'],perimeter=r['perimeter'],kind=r['kind'],scope=r['scope'],closure='SYNTHETIC_REVIEWED',as_of='2026-12-06T00:00:00Z',mandatory_exact_sha=False);return r,a,q
     def test_recomputed_transitive_context(self):
-        doc=json.loads((D/'dependency-recomputed.json').read_text());out=[]
+        doc=self.load_report();out=[]
         for item in doc['reports']:
             r,a,q=self.record(item['entry'],doc);scope=set(item['before']['paths'])|set(item['after']['paths']);base=e.evaluate(REPO,r,a,q);self.assertEqual(base['status'],'REUSE_CONTEXT');x=contextual_decision(REPO,r,a,q,scope);self.assertEqual(x['status'],'REQUALIFY' if item['changed'] else 'HOLD');self.assertEqual(x['changed_dependencies'],item['changed']);self.assertFalse(x['release_authorized']);self.assertEqual(contextual_decision(REPO,r,a,q,[item['entry']])['status'],'HOLD');out.append(dict(entry=item['entry'],old_status=base['status'],**x))
         (D/'closure-results.json').write_text(json.dumps(out,indent=2)+'\n')
     def test_revocation_and_exact_sha(self):
-        doc=json.loads((D/'dependency-recomputed.json').read_text());item=doc['reports'][0];r,a,q=self.record(item['entry'],doc);a['revoked']=[r['id']];self.assertEqual(contextual_decision(REPO,r,a,q,item['after']['paths'])['status'],'HOLD');a['revoked']=[];q['mandatory_exact_sha']=True;self.assertEqual(contextual_decision(REPO,r,a,q,item['after']['paths'])['status'],'REQUALIFY')
+        doc=self.load_report();item=doc['reports'][0];r,a,q=self.record(item['entry'],doc);a['revoked']=[r['id']];self.assertEqual(contextual_decision(REPO,r,a,q,item['after']['paths'])['status'],'HOLD');a['revoked']=[];q['mandatory_exact_sha']=True;self.assertEqual(contextual_decision(REPO,r,a,q,item['after']['paths'])['status'],'REQUALIFY')
     def test_identical_git_tree_does_not_prove_environment(self):
-        doc=json.loads((D/'dependency-recomputed.json').read_text());item=doc['reports'][0];r,a,q=self.record(item['entry'],doc);q['candidate']=r['commit'];x=contextual_decision(REPO,r,a,q,item['before']['paths']);self.assertEqual(x['status'],'HOLD');self.assertEqual(x['tracked_changed'],0)
+        doc=self.load_report();item=doc['reports'][0];r,a,q=self.record(item['entry'],doc);q['candidate']=r['commit'];x=contextual_decision(REPO,r,a,q,item['before']['paths']);self.assertEqual(x['status'],'HOLD');self.assertEqual(x['tracked_changed'],0)
 if __name__=='__main__':unittest.main(verbosity=2)

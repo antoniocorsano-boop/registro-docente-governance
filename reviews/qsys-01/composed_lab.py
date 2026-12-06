@@ -83,7 +83,11 @@ def composed(repo,case,vm,data,env):
 def expected_successor(repo,chain):
     # Generic ordered sequence of direct descendants, anchored to an already
     # qualified historical fixture. The authority input is synthetic and fixed.
-    a=json.loads((D/'chain-authority.json').read_text());anchor=chain['anchor'];records=chain['records'];pm=anchor['manifest'];_,old,hist=expected(repo,anchor)
+    try:
+        a=json.loads((D/'chain-authority.json').read_text())
+    except OSError as exc:
+        raise v6.Hold('successor authority unavailable') from exc
+    anchor=chain['anchor'];records=chain['records'];pm=anchor['manifest'];_,old,hist=expected(repo,anchor)
     v6.need(hist,'historical anchor required')
     v6.need(type(records) is list and 0<len(records)<=100,'chain length')
     v6.need(a=={'kind':'SYNTHETIC_SUCCESSOR_FIXTURE_ONLY','policy_digest':p.digest(POLICY),'anchor_manifest_digest':p.digest(pm),'record_digests':[p.digest(c) for c in records]},'successor fixture binding')
@@ -96,6 +100,7 @@ def expected_successor(repo,chain):
         obs=p.observe(repo,m['head'],m['base'],old)
         v6.need(exact_json(obs,case['observation']) and all(exact_json(m[k],obs[k]) for k in p.OBS-{'pins'}),'local successor observation')
         v6.need(type(m['versionCode']) is int and type(m['predecessorVersion']) is int and exact_json(m['predecessorVersion'],pm['versionCode']) and m['versionCode']>=m['predecessorVersion'],'version history')
+        v6.need(isinstance(m['versionName'],str) and bool(m['versionName']),'version name')
         # Inherited effective pins come from the already validated preceding
         # fixture, not from a self-declared transition on the new manifest.
         new={k:(r['sha'],r['mode'],r['type']) for k,r in p.unique(obs['pins']).items()}

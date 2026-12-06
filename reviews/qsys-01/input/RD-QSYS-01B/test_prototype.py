@@ -42,11 +42,11 @@ class PrototypeTests(unittest.TestCase):
     def test_policy_bound(self):
         p,m,o,a=data();m['policy_digest']='0'*64;self.holds(p,m,o,a)
     def test_matrix_missing(self):
-        p,m,o,a=data();p['workflows'].pop();a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]={'head':m['head'],'parent':m['parent'],'pin_transitions':[]};self.holds(p,m,o,a)
+        p,m,o,a=data();approval=copy.deepcopy(a['manifests'][digest(m)]);p['workflows'].pop();a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]=approval;self.holds(p,m,o,a);self.assertEqual(check(p,m,o,a)['reason'],'mandatory matrix')
     def test_matrix_duplicate(self):
-        p,m,o,a=data();p['workflows'][0]['id']=p['workflows'][1]['id'];a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]={'head':m['head'],'parent':m['parent'],'pin_transitions':[]};self.holds(p,m,o,a)
+        p,m,o,a=data();approval=copy.deepcopy(a['manifests'][digest(m)]);p['workflows'][0]['id']=p['workflows'][1]['id'];a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]=approval;self.holds(p,m,o,a);self.assertEqual(check(p,m,o,a)['reason'],'matrix uniqueness')
     def test_missing_gate_even_in_fixture(self):
-        p,m,o,a=data();p['required'].remove('R2');a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]={'head':m['head'],'parent':m['parent'],'pin_transitions':[]};self.holds(p,m,o,a)
+        p,m,o,a=data();approval=copy.deepcopy(a['manifests'][digest(m)]);p['required'].remove('R2');a['policy_digest']=m['policy_digest']=digest(p);a['manifests'][digest(m)]=approval;self.holds(p,m,o,a);self.assertEqual(check(p,m,o,a)['reason'],'mandatory gates')
     def test_missing_pin_transition(self):
         p,m,o,a=data();a['manifests'][digest(m)]['pin_transitions']=[];self.holds(p,m,o,a)
     def test_wrong_transition_before(self):

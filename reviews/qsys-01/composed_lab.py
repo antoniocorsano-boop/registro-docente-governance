@@ -14,6 +14,15 @@ from test_gov_auto import fixture
 POLICY=json.loads((B/'policy.json').read_text())
 AUTH=json.loads((B/'synthetic-authority.json').read_text())
 CASES=json.loads((B/'cases.json').read_text())
+def exact_json(left,right):
+    """Type-preserving equality for parsed JSON, including nested values."""
+    if type(left) is not type(right):return False
+    if type(left) is dict:
+        return left.keys()==right.keys() and all(exact_json(left[k],right[k]) for k in left)
+    if type(left) is list:
+        return len(left)==len(right) and all(exact_json(a,b) for a,b in zip(left,right))
+    return left==right
+
 # Deliberately limited to the exact original workflow/check matrix and pins.
 def inventory(repo,ref):
     out={}
@@ -24,17 +33,17 @@ def inventory(repo,ref):
 
 def expected(repo,case):
     m=case['manifest']; obs=p.observe(repo,m['head'],m['base'],[r['path'] for r in POLICY['pin_baseline']])
-    if obs!=case['observation']:raise v6.Hold('local Git/fixture mismatch')
+    if not exact_json(obs,case['observation']):raise v6.Hold('local Git/fixture mismatch')
     q=p.check(POLICY,m,obs,AUTH)
     if q['preflight']!='PASS_SYNTHETIC':raise v6.Hold(q['reason'])
     # Binding to the actual original matrix rather than merely the counts.
     matrix=[{'id':i,'path':v6.PATHS[i][0],'jobs':list(v6.JOBS[i])} for i in sorted(v6.JOBS)]
-    if POLICY['workflows']!=matrix:raise v6.Hold('matrix drift')
+    if not exact_json(POLICY['workflows'],matrix):raise v6.Hold('matrix drift')
     historical=m['head']==v6.V6_MANIFEST['head']
     vm={k:m[k] for k in ('pr','head','base','parent','tree','branch')}
     vm.update(schema=1,policy=v6.V6_POLICY if historical else 'QSYS-SYNTHETIC-'+p.digest(m))
     pins={r['path']:(r['sha'],r['mode'],r['type']) for r in obs['pins']}
-    if historical and (vm!=v6.V6_MANIFEST or pins!=v6.policy_entries(vm)):raise v6.Hold('historical drift')
+    if historical and (not exact_json(vm,v6.V6_MANIFEST) or pins!=v6.policy_entries(vm)):raise v6.Hold('historical drift')
     return vm,pins,historical
 
 def fixture_for(repo,label):
@@ -46,7 +55,7 @@ def _composed(expected_fn,vm,data,env):
     out={'qualification':'HOLD','admission':'HOLD','release_authorized':False,'mode':'SYNTHETIC_LAB_ONLY'}
     try:
         em,pins,hist=expected_fn()
-        if vm!=em or type(data) is not dict or type(env) is not dict:raise v6.Hold('fixture identity')
+        if not exact_json(vm,em) or type(data) is not dict or type(env) is not dict:raise v6.Hold('fixture identity')
         v6.context(env)
         calls=[]
         def read(path):
@@ -55,7 +64,7 @@ def _composed(expected_fn,vm,data,env):
             result=v6.plan(vm,read)
         else:
             def exact(m):
-                v6.need(type(m) is dict and m==em,'synthetic manifest mismatch');return m.copy()
+                v6.need(type(m) is dict and exact_json(m,em),'synthetic manifest mismatch');return m.copy()
             def pinned(m):
                 exact(m);return pins.copy()
             # Exact original read-only plan bytecode, isolated globals; no emission.
@@ -83,10 +92,10 @@ def expected_successor(repo,chain):
         m=case['manifest']
         v6.need(set(m)==p.KEYS|{'predecessor_manifest_digest','purpose'} and m['purpose']=='SOURCE_ONLY_DIAGNOSTIC','source-only successor fields')
         v6.need(m['predecessor_manifest_digest']==p.digest(pm) and m['parent']==pm['head'] and m['head'] not in seen,'exact predecessor chain')
-        v6.need(all(m[k]==pm[k] for k in ('schema','policy_digest','repository','pr','branch','scope','base','applicationId')),'stable policy/scope binding')
+        v6.need(all(exact_json(m[k],pm[k]) for k in ('schema','policy_digest','repository','pr','branch','scope','base','applicationId')),'stable policy/scope binding')
         obs=p.observe(repo,m['head'],m['base'],old)
-        v6.need(obs==case['observation'] and all(m[k]==obs[k] for k in p.OBS-{'pins'}),'local successor observation')
-        v6.need(m['predecessorVersion']==pm['versionCode'] and m['versionCode']>=m['predecessorVersion'],'version history')
+        v6.need(exact_json(obs,case['observation']) and all(exact_json(m[k],obs[k]) for k in p.OBS-{'pins'}),'local successor observation')
+        v6.need(type(m['versionCode']) is int and type(m['predecessorVersion']) is int and exact_json(m['predecessorVersion'],pm['versionCode']) and m['versionCode']>=m['predecessorVersion'],'version history')
         # Inherited effective pins come from the already validated preceding
         # fixture, not from a self-declared transition on the new manifest.
         new={k:(r['sha'],r['mode'],r['type']) for k,r in p.unique(obs['pins']).items()}

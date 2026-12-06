@@ -85,7 +85,7 @@ def expected_successor(repo,chain):
     # qualified historical fixture. The authority input is synthetic and fixed.
     try:
         a=json.loads((D/'chain-authority.json').read_text())
-    except OSError as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise v6.Hold('successor authority unavailable') from exc
     anchor=chain['anchor'];records=chain['records'];pm=anchor['manifest'];_,old,hist=expected(repo,anchor)
     v6.need(hist,'historical anchor required')

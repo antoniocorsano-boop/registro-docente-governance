@@ -1,4 +1,4 @@
-import copy,json,os,unittest
+import copy,hashlib,json,os,unittest
 from pathlib import Path
 from composed_lab import *
 from test_gov_auto import ENV,historical_manifest,v2_fixture,v3_fixture,v4_fixture,v6_fixture
@@ -80,9 +80,16 @@ class Successor(unittest.TestCase):
                 chain,m,d=self.setup_fixture();records=chain['records']
                 chain['records']={'reverse':records[::-1],'missing':records[1:],'duplicate':records+[records[-1]],'empty':[]}[variant]
                 self.assertEqual(composed_successor(REPO,chain,m,d,ENV)['comparison'],'HOLD')
+# Full report digest independently regenerated from the original bounded AST pilot,
+# Git objects at the pinned base/lab and TypeScript 5.8.3. This is diagnostic
+# integrity only: the report contains path/edge observations, not blob snapshots
+# or a proof of complete runtime/externals closure. See D5 evidence and replay.
+STATIC_REPORT_SHA256='cf0f60b99779f38ae7944da7d3038dcad2d8c7851460d98991f853c02977eecb'
 class Closure(unittest.TestCase):
     def load_report(self):
-        doc=json.loads((D/'dependency-recomputed.json').read_text())
+        raw=(D/'dependency-recomputed.json').read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),STATIC_REPORT_SHA256,'bounded static report integrity')
+        doc=json.loads(raw)
         self.assertEqual((doc['typescript'],doc['base'],doc['lab']),('5.8.3','7f84daacc54df09cbbdc232188bf352648129639','cfacf9680e049472f96c726b4e8f2e2999c6a7bc'))
         entries={'src/security/vaultGate.test.ts','src/security/backupRestore.test.ts','src/security/planningPersistence.test.ts','src/security/secureVault.test.ts'}
         self.assertEqual(len(doc['reports']),len(entries))

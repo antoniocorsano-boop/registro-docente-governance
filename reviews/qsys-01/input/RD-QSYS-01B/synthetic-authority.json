@@ -1,0 +1,30 @@
+{
+  "kind": "SYNTHETIC_FIXTURE_ONLY",
+  "policy_digest": "74df011682cb8a3e4b0069e7b281ec6e9cdda29e92e645098be3b893c8e79269",
+  "manifests": {
+    "582e876d4b403dca38ca7b3e76c1c039274a9f22f76ee4e632464f12c41914ac": {
+      "head": "7f84daacc54df09cbbdc232188bf352648129639",
+      "parent": "2fb2fe5864a736edf5a6d5fe424e80b69e439fc9",
+      "pin_transitions": []
+    },
+    "4a78a11397949a2da41fca76465cd9b6d7aacc3e9e82303c86313852fa797042": {
+      "head": "100edc3bcd878827cabcd2df65ad5fd3b79d34fb",
+      "parent": "7f84daacc54df09cbbdc232188bf352648129639",
+      "pin_transitions": [
+        {
+          "path": ".github/workflows/mobile-01-android-probe.yml",
+          "before": {
+            "sha": "da30a634c59b9334e4abf5c9fe30db412a3fe210",
+            "mode": "100644",
+            "type": "blob"
+          },
+          "after": {
+            "sha": "e40b9a92b06afe497fe42413201c1f792ada2558",
+            "mode": "100644",
+            "type": "blob"
+          }
+        }
+      ]
+    }
+  }
+}

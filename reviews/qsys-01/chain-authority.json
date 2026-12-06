@@ -1,0 +1,9 @@
+{
+  "kind": "SYNTHETIC_SUCCESSOR_FIXTURE_ONLY",
+  "policy_digest": "74df011682cb8a3e4b0069e7b281ec6e9cdda29e92e645098be3b893c8e79269",
+  "anchor_manifest_digest": "582e876d4b403dca38ca7b3e76c1c039274a9f22f76ee4e632464f12c41914ac",
+  "record_digests": [
+    "5c1153d9f3412a326eef06567fee84a4053e1ee37117db096254b66742f0e827",
+    "d2c8a3770191d9a1555ffcd9f184f3ce1c6e8a9f29e229e213e77c1212f7d747"
+  ]
+}

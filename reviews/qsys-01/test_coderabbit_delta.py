@@ -1,5 +1,5 @@
 """D4 regression checks; all authority and observations in mock paths are synthetic."""
-import contextlib,copy,io,json,tempfile,unittest
+import contextlib,copy,hashlib,io,json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 import composed_lab as lab
@@ -42,9 +42,13 @@ class RabbitDelta(unittest.TestCase):
                 elif variant=='all_unchanged':
                     for row in x['reports']:row['changed']=[]
                 else:x[variant]='wrong'
-                (Path(tmp)/'dependency-recomputed.json').write_text(json.dumps(x))
-                with patch.object(prior,'D',Path(tmp)):
-                    with self.assertRaises(AssertionError):prior.Closure().load_report()
+                raw=json.dumps(x).encode('utf-8')
+                (Path(tmp)/'dependency-recomputed.json').write_bytes(raw)
+                reason={'partial':'report count','duplicate':'report entries','base':'report metadata','lab':'report metadata','typescript':'report metadata','all_unchanged':'report changed classification'}[variant]
+                # Rebind only the isolated test digest: exercise each semantic
+                # guard independently of the real pinned-byte integrity check.
+                with patch.object(prior,'D',Path(tmp)),patch.object(prior,'STATIC_REPORT_SHA256',hashlib.sha256(raw).hexdigest()):
+                    with self.assertRaisesRegex(AssertionError,reason):prior.Closure().load_report()
     def test_probe_rejects_bad_baseline_and_isolates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'composed_lab.py';source.write_text('def guard():\n    raise ValueError("blocked")\n')

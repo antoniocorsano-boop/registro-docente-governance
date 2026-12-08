@@ -90,11 +90,11 @@ class Closure(unittest.TestCase):
         raw=(D/'dependency-recomputed.json').read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),STATIC_REPORT_SHA256,'bounded static report integrity')
         doc=json.loads(raw)
-        self.assertEqual((doc['typescript'],doc['base'],doc['lab']),('5.8.3','7f84daacc54df09cbbdc232188bf352648129639','cfacf9680e049472f96c726b4e8f2e2999c6a7bc'))
+        self.assertEqual((doc['typescript'],doc['base'],doc['lab']),('5.8.3','7f84daacc54df09cbbdc232188bf352648129639','cfacf9680e049472f96c726b4e8f2e2999c6a7bc'),'report metadata')
         entries={'src/security/vaultGate.test.ts','src/security/backupRestore.test.ts','src/security/planningPersistence.test.ts','src/security/secureVault.test.ts'}
-        self.assertEqual(len(doc['reports']),len(entries))
-        self.assertEqual({item['entry'] for item in doc['reports']},entries)
-        self.assertEqual({item['entry'] for item in doc['reports'] if not item['changed']},{'src/security/secureVault.test.ts'})
+        self.assertEqual(len(doc['reports']),len(entries),'report count')
+        self.assertEqual({item['entry'] for item in doc['reports']},entries,'report entries')
+        self.assertEqual({item['entry'] for item in doc['reports'] if not item['changed']},{'src/security/secureVault.test.ts'},'report changed classification')
         return doc
     def record(self,entry,doc):
         r=dict(id='synthetic-only',status='PASS',commit=doc['base'],policy='synthetic-policy',environment='synthetic-env',perimeter='synthetic',kind='COMPONENT_CONTEXT',scope=[entry],snapshot=e.snapshot(REPO,doc['base'],[entry]),issued='2026-12-01T00:00:00Z',expires='2026-12-07T00:00:00Z',closure='SYNTHETIC_REVIEWED');a=dict(mode='SYNTHETIC_LAB_ONLY',records={r['id']:e.sha(e.canonical(r))},revocation_status='CHECKED_SYNTHETIC',revoked=[]);q=dict(candidate=doc['lab'],policy=r['policy'],environment=r['environment'],perimeter=r['perimeter'],kind=r['kind'],scope=r['scope'],closure='SYNTHETIC_REVIEWED',as_of='2026-12-06T00:00:00Z',mandatory_exact_sha=False);return r,a,q

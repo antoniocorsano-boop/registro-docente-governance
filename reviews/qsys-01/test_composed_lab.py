@@ -88,6 +88,10 @@ STATIC_REPORT_SHA256='cf0f60b99779f38ae7944da7d3038dcad2d8c7851460d98991f853c029
 class Closure(unittest.TestCase):
     def load_report(self):
         raw=(D/'dependency-recomputed.json').read_bytes()
+        # Accept only a uniform Git CRLF checkout of the original LF report.
+        # Mixed endings, bare CR and all other byte changes retain the pinned check.
+        if b'\r\n' in raw and raw.count(b'\n')==raw.count(b'\r\n') and raw.count(b'\r')==raw.count(b'\r\n'):
+            raw=raw.replace(b'\r\n',b'\n')
         self.assertEqual(hashlib.sha256(raw).hexdigest(),STATIC_REPORT_SHA256,'bounded static report integrity')
         doc=json.loads(raw)
         self.assertEqual((doc['typescript'],doc['base'],doc['lab']),('5.8.3','7f84daacc54df09cbbdc232188bf352648129639','cfacf9680e049472f96c726b4e8f2e2999c6a7bc'),'report metadata')

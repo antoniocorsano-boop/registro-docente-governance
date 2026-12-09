@@ -84,13 +84,13 @@ def expected_successor(repo,chain):
     # Generic ordered sequence of direct descendants, anchored to an already
     # qualified historical fixture. The authority input is synthetic and fixed.
     try:
-        a=json.loads((D/'chain-authority.json').read_text())
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+        a=json.loads((D/'chain-authority.json').read_text(encoding='utf-8',errors='strict'))
+    except (OSError, ValueError, RecursionError) as exc:
         raise v6.Hold('successor authority unavailable') from exc
     anchor=chain['anchor'];records=chain['records'];pm=anchor['manifest'];_,old,hist=expected(repo,anchor)
     v6.need(hist,'historical anchor required')
     v6.need(type(records) is list and 0<len(records)<=100,'chain length')
-    v6.need(a=={'kind':'SYNTHETIC_SUCCESSOR_FIXTURE_ONLY','policy_digest':p.digest(POLICY),'anchor_manifest_digest':p.digest(pm),'record_digests':[p.digest(c) for c in records]},'successor fixture binding')
+    v6.need(exact_json(a,{'kind':'SYNTHETIC_SUCCESSOR_FIXTURE_ONLY','policy_digest':p.digest(POLICY),'anchor_manifest_digest':p.digest(pm),'record_digests':[p.digest(c) for c in records]}),'successor authority unavailable')
     seen={pm['head']}
     for case in records:
         m=case['manifest']

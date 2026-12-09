@@ -1,0 +1,199 @@
+[
+  {
+    "id": "QSYS-ANNUAL-LINK-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Only the current school-year private document binding is displayed; revisions are append-only and invalid or stale replacements rejected.",
+    "impactPaths": [
+      "src/components/ClassAnnualPlanCard.tsx",
+      "src/planning/annualPlanLink.ts",
+      "src/planning/annualPlanLink.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "tests": [
+      "src/planning/annualPlanLink.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-ANNUAL-REVIEW-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Plan revisions preserve year, UDA identity and revision order, and reject stale edits; editing is explicit.",
+    "impactPaths": [
+      "src/components/AnnualPlanReviewEditor.tsx",
+      "src/planning/annualPlanReview.ts",
+      "src/planning/annualPlanReview.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts"
+    ],
+    "tests": [
+      "src/planning/annualPlanReview.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-WORD-TEMPLATE-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Embedded annual plan templates are neutral and contain unique fields; profile is local, output uses approved aggregate sources and omits individual student data.",
+    "impactPaths": [
+      "src/documents/annualPlanFromRegister.ts",
+      "src/documents/annualPlanWord.ts",
+      "src/documents/annualTemplates/1A.docx",
+      "src/documents/annualTemplates/1C.docx",
+      "src/documents/annualTemplates/2A.docx",
+      "src/documents/annualTemplates/2C.docx",
+      "src/documents/annualTemplates/3A.docx",
+      "src/documents/annualTemplates/3C.docx",
+      "src/documents/annualTemplates/3E.docx",
+      "src/utils.ts",
+      "src/documents/annualPlanFromRegister.test.ts",
+      "src/documents/annualPlanTemplatesContract.test.ts"
+    ],
+    "tests": [
+      "src/documents/annualPlanFromRegister.test.ts",
+      "src/documents/annualPlanTemplatesContract.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-WORD-VIEW-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "A private authorized current view is required for Word export; missing source or privacy projection suppresses the export action; stale view cannot confirm a native receipt.",
+    "impactPaths": [
+      "src/components/AnnualPlanWordPanel.tsx",
+      "src/documents/annualPlanWord.ts",
+      "src/security/androidAnnualWordExport.ts",
+      "src/security/qsysSurfaceContract.test.ts",
+      "src/security/androidAnnualWordExport.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts"
+    ],
+    "tests": [
+      "src/security/qsysSurfaceContract.test.ts",
+      "src/security/androidAnnualWordExport.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-DELIVERY-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Confirmed missing deliveries derive from evaluated batches and ordered revisions; empty unconfirmed evidence is not a missing delivery; batch history remains protected.",
+    "impactPaths": [
+      "src/components/DeliveryBadge.tsx",
+      "src/components/DeliveryTrackingPanel.tsx",
+      "src/components/HistoryView.tsx",
+      "src/assessment/classDeliveryTracking.ts",
+      "src/assessment/classDeliveryReadModel.ts",
+      "src/assessment/classDeliveryTracking.test.ts",
+      "src/assessment/classDeliveryReadModel.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "tests": [
+      "src/assessment/classDeliveryTracking.test.ts",
+      "src/assessment/classDeliveryReadModel.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-MEETINGS-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Meetings and later notes retain their student, date, and history, reject duplicate/orphan records and survive backup.",
+    "impactPaths": [
+      "src/components/FamilyMeetingsView.tsx",
+      "src/meetings/familyMeetings.ts",
+      "src/meetings/familyMeetings.test.ts",
+      "tests/browser/rd-colloqui-nota.spec.cjs"
+    ],
+    "tests": [
+      "src/meetings/familyMeetings.test.ts"
+    ],
+    "browserSmoke": [
+      "tests/browser/rd-colloqui-nota.spec.cjs"
+    ]
+  },
+  {
+    "id": "QSYS-MEETING-PROGRESS-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Progress uses current-year scoped evaluated evidence only; private projection hides marks and detail.",
+    "impactPaths": [
+      "src/components/MeetingProgressChart.tsx",
+      "src/meetings/meetingProgress.ts",
+      "src/meetings/meetingProgress.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "tests": [
+      "src/meetings/meetingProgress.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-ENTRANCE-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Presentation of the entrance must not expose protected children before READY; new professional defaults contain no embedded school or teacher.",
+    "impactPaths": [
+      "src/components/vaultEntrance.css",
+      "src/components/VaultGate.tsx",
+      "src/utils.ts",
+      "src/security/vaultGate.test.ts",
+      "src/security/qsysSurfaceContract.test.ts",
+      "tests/browser/qualification-invariant-smoke.spec.cjs",
+      "tests/browser/browser-qualification.spec.cjs"
+    ],
+    "tests": [
+      "src/security/vaultGate.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "browserSmoke": [
+      "tests/browser/qualification-invariant-smoke.spec.cjs",
+      "tests/browser/browser-qualification.spec.cjs"
+    ]
+  },
+  {
+    "id": "QSYS-REVISION-CONTINUITY-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Both restore routes preserve exact ordered historical prefixes for independent year/batch groups, reject loss or reorder and allow legitimate append.",
+    "impactPaths": [
+      "src/persistence/revisionContinuity.ts",
+      "src/planning/annualPlanLink.ts",
+      "src/planning/annualPlanReview.ts",
+      "src/assessment/classDeliveryTracking.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/planning/annualPlanLink.test.ts",
+      "src/planning/annualPlanReview.test.ts",
+      "src/assessment/classDeliveryTracking.test.ts"
+    ],
+    "tests": [
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/planning/annualPlanLink.test.ts",
+      "src/planning/annualPlanReview.test.ts",
+      "src/assessment/classDeliveryTracking.test.ts"
+    ],
+    "browserSmoke": []
+  },
+  {
+    "id": "QSYS-NATIVE-WORD-I01",
+    "owner": "Registro Docente / proposta QSYS-01C",
+    "statement": "Native Word export requires current authority and verified receipt; no claim of successful export after view invalidation.",
+    "impactPaths": [
+      "mobile/android-probe/native/RegistroAnnualWordFilesPlugin.java",
+      "mobile/android-probe/native/MainActivity.java",
+      "src/security/androidAnnualWordExport.ts",
+      "src/components/AnnualPlanWordPanel.tsx",
+      "src/security/androidAnnualWordExport.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "tests": [
+      "src/security/androidAnnualWordExport.test.ts",
+      "src/security/r1FinalDeltaRemediation.test.ts",
+      "src/security/qsysSurfaceContract.test.ts"
+    ],
+    "browserSmoke": []
+  }
+]

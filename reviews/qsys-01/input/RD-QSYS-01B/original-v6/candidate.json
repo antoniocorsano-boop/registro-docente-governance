@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "policy": "RD-12-23-V6-RD-SCA43",
+  "pr": 416,
+  "head": "7f84daacc54df09cbbdc232188bf352648129639",
+  "base": "1e9bcd0eb8bd5c7e72ea059b3f90f72805f9cdd1",
+  "parent": "2fb2fe5864a736edf5a6d5fe424e80b69e439fc9",
+  "tree": "600fda4e6c1b34be0a0a202b949de5be8752b8bd",
+  "branch": "candidate/cand-prod-01"
+}

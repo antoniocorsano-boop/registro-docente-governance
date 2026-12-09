@@ -1,0 +1,20 @@
+Control	Original V6 or native source	Prototype status	Next action
+Context: repository actor protected ref event run attempt	gov_auto.py context	Not modeled	Reuse original context checks after authorized review
+Policy identity and immutable candidate	gov_auto.py manifest; policy_entries	Partial synthetic identity and 39 pins	Keep exact policy binding and historical no-downgrade; authorize transitions independently
+PR identity repository ID branches and merged state	gov_auto.py check_pr	Not modeled remotely	Reuse original read-only check
+Protected current main	gov_auto.py check_base	Not modeled remotely	Reuse original check
+Parent and tree	gov_auto.py plan; android-r3-admission.sh check_delta	Local Git checked; historical native chain not equivalent	Preserve historical contracts; authorized successor transition only
+Complete tree and pin mode/type	gov_auto.py plan	Local pin comparison; remote completeness absent	Reuse remote tree completeness
+Pagination completeness	gov_auto.py complete	Not modeled	Reuse original check
+12/23 workflow and job provenance	gov_auto.py plan	Counts only; no authenticated evidence	Reuse original exact matrix/provenance checks
+Final candidate reread/race	gov_auto.py final_candidate; execute_live	Not modeled	Preserve final read and race handling
+Existing attestation identity app/policy/run	gov_auto.py attestation	Not modeled	Preserve read-only authenticity check and historical exception
+Endpoint and response bounds	gov_auto.py read_json; verify_remote.py get	No network; not equivalent	Reuse original transport restrictions; no activation
+Protected read scope/revocation	gov_auto.py protected_plan	Not modeled	Preserve scope proof; no real token tests
+Payload exactness and emission once	gov_auto.py payload; bound_transport; execute_live	No emission by design	Retain original approved process; not part of local prototype
+Readback, uncertain issuance/post, revocation	gov_auto.py execute_live	Not modeled	Preserve original tests and fail closed
+Native historical delta contract	android-r3-admission.sh	Not generalized	#307 authorization and independent review before any modification
+Invariant registry append-only	QSYS-01C evidence_preflight.py validate_extension	Synthetic exact prefix; historical transition mechanism not integrated	Preserve original qualified transitions and approve new rules separately
+Transitive closure and reuse	QSYS-01C evidence_preflight.py evaluate	Synthetic closure label only	Compute actual closure; unknown => HOLD; do not promote historical context to PASS
+Build artifact identity, signature, device	#326 R3, original scripts and inventories	Not checked by prototype	Preserve candidate and final APK-specific checks
+R1/R2/F/BC/SCA and consent	#323 #326 #391	Required gates only	Real evidence and attributable approvals still required

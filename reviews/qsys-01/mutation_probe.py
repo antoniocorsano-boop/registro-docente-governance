@@ -16,7 +16,7 @@ def validate_selector(root,method):
     except (OSError,SyntaxError,UnicodeError,ValueError) as exc:
         raise ValueError('unknown test selector') from exc
     classes=[node for node in tree.body if isinstance(node,ast.ClassDef) and node.name==cls]
-    if len(classes)!=1 or not test.startswith('test_') or sum(isinstance(node,ast.FunctionDef) and node.name==test for node in classes[0].body)!=1:
+    if len(classes)!=1 or not test.startswith('test_') or sum(isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name==test for node in classes[0].body)!=1:
         raise ValueError('unknown test selector')
 
 def run_probe(root,checks=CHECKS):

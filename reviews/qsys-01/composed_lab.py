@@ -23,6 +23,16 @@ def exact_json(left,right):
         return len(left)==len(right) and all(exact_json(a,b) for a,b in zip(left,right))
     return left==right
 
+def strict_authority_json(raw):
+    """Reject duplicate object keys before checking the synthetic authority."""
+    def unique_pairs(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise ValueError('duplicate authority key')
+            result[key]=value
+        return result
+    return json.loads(raw,object_pairs_hook=unique_pairs)
+
 # Deliberately limited to the exact original workflow/check matrix and pins.
 def inventory(repo,ref):
     out={}
@@ -84,7 +94,7 @@ def expected_successor(repo,chain):
     # Generic ordered sequence of direct descendants, anchored to an already
     # qualified historical fixture. The authority input is synthetic and fixed.
     try:
-        a=json.loads((D/'chain-authority.json').read_text(encoding='utf-8',errors='strict'))
+        a=strict_authority_json((D/'chain-authority.json').read_text(encoding='utf-8',errors='strict'))
     except (OSError, ValueError, RecursionError) as exc:
         raise v6.Hold('successor authority unavailable') from exc
     anchor=chain['anchor'];records=chain['records'];pm=anchor['manifest'];_,old,hist=expected(repo,anchor)

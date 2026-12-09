@@ -8,7 +8,7 @@ import mutation_probe as probe
 
 class D7Delta(unittest.TestCase):
     def test_report_git_crlf_checkout(self):
-        raw=(prior.D/'dependency-recomputed.json').read_bytes()
+        raw=(prior.D/'dependency-recomputed.json').read_bytes().replace(b'\r\n',b'\n')
         original=prior.Closure().load_report()
         with tempfile.TemporaryDirectory() as tmp:
             repo=Path(tmp); report=repo/'dependency-recomputed.json'
@@ -22,7 +22,7 @@ class D7Delta(unittest.TestCase):
             with patch.object(prior,'D',repo):
                 self.assertEqual(prior.Closure().load_report(),original)
     def test_report_content_and_mixed_endings_rejected(self):
-        raw=(prior.D/'dependency-recomputed.json').read_bytes();crlf=raw.replace(b'\n',b'\r\n')
+        raw=(prior.D/'dependency-recomputed.json').read_bytes().replace(b'\r\n',b'\n');crlf=raw.replace(b'\n',b'\r\n')
         variants={'mixed':crlf.replace(b'\r\n',b'\n',1),'bare_cr':raw.replace(b'\n',b'\r',1),'changed_crlf':crlf.replace(b'5.8.3',b'5.8.4',1),'extra_newline':crlf+b'\r\n'}
         for name,value in variants.items():
             with self.subTest(name=name),tempfile.TemporaryDirectory() as tmp:
